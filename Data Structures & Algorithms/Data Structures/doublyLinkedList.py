@@ -141,27 +141,43 @@ class DoublyLinkedList:
         """
         Returns the same object, but inserts the given value in the linked list at a specific index. For example, doublyLinkedList1.insert(2, 10), this would make a new node holding the value of 10 and then insert it at the index of 2 in the doublyLinkedList1, and at the end returns the list.
         """
+        if idx < 0:
+            raise IndexError("Index cannot be negative")
+
         newNode: Node = Node(data)
 
         if self.head is None:
+            if idx != 0:
+                raise IndexError("Index out of bounds")
+            self.head = newNode
+            self.tail = newNode
+            return self
+
+        if idx == 0:
+            newNode.next = self.head
+            self.head.prev = newNode
             self.head = newNode
             return self
 
         cur: Node | None = self.head
-        previous: Node | None = None
-
         for _ in range(idx):
             if cur is None:
-                break
-            previous = cur
+                raise IndexError("Index out of bounds")
             cur = cur.next
 
-        if previous is None:
-            newNode.next = cur
-            self.head = newNode
-        else:
+        if cur is None:
+            if self.tail is not None:
+                self.tail.next = newNode
+                newNode.prev = self.tail
+            self.tail = newNode
+            return self
+
+        previous: Node | None = cur.prev
+        if previous is not None:
             previous.next = newNode
-            newNode.next = cur
+        newNode.prev = previous
+        newNode.next = cur
+        cur.prev = newNode
 
         return self
 
@@ -175,110 +191,115 @@ class DoublyLinkedList:
             self.tail = newNode
             return self
 
-        cur: Node = self.head
-
-        while cur.next is not None:
-            cur = cur.next
-        cur.next = newNode
+        if self.tail is not None:
+            self.tail.next = newNode
+            newNode.prev = self.tail
+            self.tail = newNode
 
         return self
 
-    def prepend(self, data) -> None:
+    def prepend(self, data: Any) -> DoublyLinkedList:
+        """
+        Returns the same object, but prepends the given value at the very start of the list. For example, doublyLinkedList1.prepend(10), this would add a node holding the value of 10 to the start of the list, and then returns the list.
+        """
         newNode = Node(data)
         if self.head is None:
             self.head = newNode
             self.tail = newNode
-            return
+            return self
+
         self.head.prev = newNode
         newNode.next = self.head
         self.head = newNode
-        # No loop needed! The tail node hasn't changed.
 
-    def pop(self) -> None:
-        if self.head is None:
-            return
-        if self.head.next is None:
-            self.head = None
-            self.tail = None
-            return
-        cur = self.head
-        while cur.next is not None:
-            cur = cur.next
-        previous = cur.prev
-        previous.next = None
-        cur.prev = None
-        self.tail = previous
+        return self
 
-    def popFirst(self) -> None:
+    def pop(self, idx: int | None = None) -> Any:
+        """
+        Removes the last element from the linked list if index is not provided and returns its value, or None if the list is empty. For example, doublyLinkedList1.pop(), this would remove the very last element in the list as the index is not specified and return the value that was removed.
+        """
         if self.head is None:
-            return 
-        if self.head.next is None:
-            self.head = None
-            self.tail = None
-            return
-        self.head = self.head.next
-        self.head.prev = None
+            return None
 
-    def remove(self, data:int) -> None:
-        if self.head is None:
-            return
-        cur = self.head
-        while cur is not None:
-            if cur.data != data:
+        if idx is not None and idx < 0:
+            raise IndexError("Index cannot be negative")
+
+        if idx is None:
+            cur: Node = self.tail  # type: ignore
+        else:
+            cur = self.head
+            for _ in range(idx):
+                if cur.next is None:
+                    raise IndexError("Index out of bounds")
                 cur = cur.next
-            else:
-                break
-        if cur is None:
-            return
-        if cur == self.head:
-            after = cur.next
-            if after is None:
-                self.head = None
-                self.tail = None
-                return
-            self.head = after
-            cur.next = None
-            after.prev = None
-            return
-        if cur == self.tail:
-            before = cur.prev
-            if before is None:
-                self.head = None
-                self.tail = None
-                return
-            self.tail = before
-            cur.prev = None
-            before.next = None
-            return
-        nex = cur.next
-        previous = cur.prev 
-        nex.prev = previous
-        previous.next = nex
 
-    def length(self) -> int:
-        count = 0
-        if self.head is None:
-            return count
-        cur = self.head
-        while cur is not None:
-            count+=1
-            cur = cur.next
-        return count
+        if cur.prev is not None:
+            cur.prev.next = cur.next
+        else:
+            self.head = cur.next
 
-    def count(self, data) -> int: 
-        count = 0
+        if cur.next is not None:
+            cur.next.prev = cur.prev
+        else:
+            self.tail = cur.prev
+
+        return cur.data
+
+    def popFirst(self) -> Any:
+        """
+        Removes the first element from the linked list and returns its value, or None if the list is empty. For example, doublyLinkedList1.popFirst(), this would remove the very first element in the list and return the value that was removed.
+        """
         if self.head is None:
-            return count
-        cur = self.head
+            return None
+
+        data: Any = self.head.data
+        self.head = self.head.next
+
+        if self.head is not None:
+            self.head.prev = None
+        else:
+            self.tail = None
+
+        return data
+
+    def remove(self, data: Any) -> DoublyLinkedList:
+        """
+        Returns the same object, but removes the first given value from the doubly linked list. For example, doublyLinkedList1.remove(10), this would get rid of the first 10 that exists in the list, and then returns the list.
+        """
+        cur: Node | None = self.head
+
         while cur is not None:
             if cur.data == data:
-                count+=1
+                if cur.prev is None:
+                    self.head = cur.next
+                else:
+                    cur.prev.next = cur.next
+
+                if cur.next is None:
+                    self.tail = cur.prev
+                else:
+                    cur.next.prev = cur.prev
+
+                return self
             cur = cur.next
-        return count
+
+        return self
+
+    def length(self) -> int:
+        """
+        Returns an integer representing the amount of elements in the linked list. For example, doublyLinkedList1.length(), this would return a number that describes the amount of elements there are in the list.
+        """
+        return len(self)
+
+    def count(self, data: Any) -> int:
+        """
+        Returns an integer representing the amount of times a given value exists in the linked list. For example, doublyLinkedList1.count(10), this would return a number that describes how many times the value 10 exists in the list.
+        """
+        return sum(1 for item in self if item == data)
 
     def has(self, data: Any) -> bool:
         """
-        Returns a boolean by checking if a given value exists in the linked list or not. For example, doublyLinkedList.has(10), this would return True if the value 10 exists in the list, or it would return False if the value 10 does not exist in the list.
+        Returns a boolean by checking if a given value exists in the linked list or not. For example, doublyLinkedList1.has(10), this would return True if the value 10 exists in the list, or it would return False if the value 10 does not exist in the list.
         """
         cur: Node | None = self.head
 
@@ -304,7 +325,7 @@ class DoublyLinkedList:
     def reverse(self) -> None:
         pass
 if __name__ == "__main__":
-    linList = DoublelyLinkedList()
+    linList = DoublyLinkedList()
     linList.append(1)
     linList.append(2)
     linList.append(3)

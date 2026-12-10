@@ -139,27 +139,27 @@ class SinglyLinkedList:
         """
         Returns the same object, but inserts the given value in the linked list at a specific index. For example, singlyLinkedList1.insert(2, 10), this would make a new node holding the value of 10 and then insert it at the index of 2 in the singlyLinkedList1, and at the end returns the list.
         """
+        if idx < 0:
+            raise IndexError("Index cannot be negative")
+
         newNode: Node = Node(data)
 
-        if self.head is None:
+        if idx == 0:
+            newNode.next = self.head
             self.head = newNode
             return self
 
         cur: Node | None = self.head
-        previous: Node | None = None
-
-        for _ in range(idx):
+        for _ in range(idx - 1):
             if cur is None:
-                break
-            previous = cur
+                raise IndexError("Index out of bounds")
             cur = cur.next
 
-        if previous is None:
-            newNode.next = cur
-            self.head = newNode
-        else:
-            previous.next = newNode
-            newNode.next = cur
+        if cur is None:
+            raise IndexError("Index out of bounds")
+
+        newNode.next = cur.next
+        cur.next = newNode
 
         return self
 
@@ -190,27 +190,37 @@ class SinglyLinkedList:
 
         return self
 
-    def pop(self) -> Any:
+    def pop(self, idx: int | None = None) -> Any:
         """
-        Removes the last element from the linked list and returns its value, or None if the list is empty. For example, singlyLinkedList1.pop(), this would remove the very last element in the list and return the value that was removed.
+        Removes the last element from the linked list if index is not provided and returns its value, or None if the list is empty. For example, singlyLinkedList1.pop(), this would remove the very last element in the list as the index is not specified and return the value that was removed.
         """
         if self.head is None:
             return None
 
-        if self.head.next is None:
+        if idx is not None and idx < 0:
+            raise IndexError("Index cannot be negative")
+
+        if idx == 0 or (idx is None and self.head.next is None):
             data: Any = self.head.data
-            self.head = None
+            self.head = self.head.next
             return data
 
-        cur: Node = self.head
-        last: Node = self.head.next
+        cur: Node | None = self.head
+        step: int = 0
 
-        while last.next is not None:
-            cur = last
-            last = last.next
+        while cur is not None and cur.next is not None:
+            if idx is None and cur.next.next is None:
+                break
+            if idx is not None and step == idx - 1:
+                break
+            cur = cur.next
+            step += 1
+        else:
+            raise IndexError("Index out of bounds")
 
-        cur.next = None
-        return last.data
+        data = cur.next.data
+        cur.next = cur.next.next
+        return data
 
     def popFirst(self) -> Any:
         """
